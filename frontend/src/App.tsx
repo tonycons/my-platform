@@ -1,24 +1,67 @@
+import { useState } from "react";
 import Collapsible from "./Collapsible"
 
+type Priority = 'new' | 'urgent' | 'high' | 'medium' | 'low'
+
+const priorityOrder: Record<Priority, number> = {
+  new: 0,
+  urgent: 1,
+  high: 2,
+  medium: 3,
+  low: 4,
+}
+
 type Report = {
-  id: number,
+  id: string,
   text: string,
-  kind: "bug" | "feature"
+  kind: "bug" | "feature",
+  priority: Priority
 };
 
 function App() {
 
-  const reports: Report[] = [
+  const initialReports: Report[] = [
     {
-      id: 3,
+      id: '3',
       text: "Hello world",
-      kind: "feature"
+      kind: "feature",
+      priority: "low",
     },
     {
-      id: 4,
+      id: '4',
       text: "Navigation link is broken",
-      kind: "bug"
+      kind: "bug",
+      priority: "urgent"
     }];
+
+
+  const [reports, setReports] = useState(initialReports);
+  const [newReportText, setNewReportText] = useState("");
+
+  function addReport() {
+    const text = newReportText.trim()
+    if (text.length === 0) return
+    const newReport: Report = {
+      id: crypto.randomUUID(),
+      text: text,
+      kind: 'bug',
+      priority: 'new',
+    }
+    setReports([...reports, newReport])
+    setNewReportText('')
+  }
+
+  function updateReportPriority(id: string, priority: Priority) {
+    setReports(
+      reports.map((report) =>
+        report.id === id ? { ...report, priority } : report
+      )
+    )
+  }
+
+  const sortedReports = [...reports].sort(
+    (a, b) => priorityOrder[a.priority] - priorityOrder[b.priority]
+  )
 
   return (
     <>
@@ -96,19 +139,42 @@ function App() {
         <br></br>
       </Collapsible>
 
-      <br/>
+      <br />
       <h2 style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>Bugs & Feature Requests</h2>
-      <div style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
-        {reports.map((report): React.JSX.Element => {
-          return <>
-            <br/>
-            <i>#{report.id}&nbsp;|&nbsp;{report.kind}</i>
-            <b>{report.text}</b>
-          </>
-        })}
-      </div>
+      <input
+        type="text"
+        value={newReportText}
+        onChange={(event) => setNewReportText(event.target.value)}
+        placeholder="Describe a bug..."
+        aria-label="New bug report"
+      />
+      <button type="button" onClick={addReport}>
+        Add Bug
+      </button>
+      <ul>
+        {sortedReports.map((report) => (
+          <li key={report.id}>
+            {report.text} ({report.kind})
+            <select
+              value={report.priority}
+              onChange={(e) =>
+                updateReportPriority(report.id, e.target.value as Priority)
+              }
+            >
+              <option value="new">New</option>
+              <option value="urgent">Urgent</option>
+              <option value="high">High</option>
+              <option value="medium">Medium</option>
+              <option value="low">Low</option>
+            </select>
+          </li>
+        ))}
+      </ul>
     </>
   )
 }
+
+
+
 
 export default App
